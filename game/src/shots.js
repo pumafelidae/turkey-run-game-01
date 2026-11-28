@@ -64,7 +64,8 @@ export function stageShot(name, world) {
   for (let i = 0; i < 8; i += 1) s.gravy.push({ x: s.turkey.x - 40 - i * 22, y: VIEW.groundY - 4, w: 70, age: 0.2 });
   // Guarantee the signature moment is visible: a knife falling in the air ahead.
   s.knives.length = 0;
-  s.knives.push({ x: s.turkey.x + 180, y: 110, width: 34, height: 110, speed: 520, scored: false, stuck: 0 });
+  const stagedKnife = { x: s.turkey.x + 180, y: 110, width: 34, height: 110, speed: 520, scored: false, stuck: 0 };
+  s.knives.push(stagedKnife);
   s.farmer.state = 'CHASE'; s.farmer.x = s.turkey.x - 150;
   return { screen: SCREEN_PLAY, best: s.score };
 }
