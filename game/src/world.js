@@ -1,5 +1,5 @@
 // World rules: turkey, farmer AI, hazards, pickups, scoring. No drawing here.
-import { FARMER, HAZARD, LIVES, PICKUP, STEP, TOTAL_PX, TURKEY, VIEW, zoneAt } from './config.js';
+import { FARMER, HAZARD, LIVES, PICKUP, STEP, TOTAL_METERS, TOTAL_PX, TURKEY, VIEW, zoneAt } from './config.js';
 
 export const EVENT_HIT = 1;
 export const EVENT_PICKUP = 2;
@@ -23,8 +23,8 @@ export function createWorld(random) {
     onGround: true, sliding: 0, hidden: false, invulnerable: 0, boost: 0, facing: 1, runPhase: 0,
   };
   const farmer = {
-    x: -160, y: VIEW.groundY - FARMER.height, width: FARMER.width, height: FARMER.height,
-    state: FARMER_PATROL, dir: 1, stateTime: 0, lastSeenX: 120, patrolMin: 0, patrolMax: 420,
+    x: -420, y: VIEW.groundY - FARMER.height, width: FARMER.width, height: FARMER.height,
+    state: FARMER_PATROL, dir: 1, stateTime: 0, lastSeenX: 120, patrolMin: -460, patrolMax: 420,
     walkPhase: 0, slipX: 0,
   };
   const knives = [];
@@ -60,8 +60,8 @@ export function createWorld(random) {
     turkey.x = 120; turkey.y = VIEW.groundY - TURKEY.height; turkey.vx = 0; turkey.vy = 0;
     turkey.onGround = true; turkey.sliding = 0; turkey.hidden = false; turkey.invulnerable = 0;
     turkey.boost = 0; turkey.facing = 1; turkey.runPhase = 0;
-    farmer.x = -160; farmer.y = VIEW.groundY - FARMER.height; farmer.state = FARMER_PATROL;
-    farmer.dir = 1; farmer.stateTime = 0; farmer.lastSeenX = 120; farmer.patrolMin = 0; farmer.patrolMax = 420;
+    farmer.x = -420; farmer.y = VIEW.groundY - FARMER.height; farmer.state = FARMER_PATROL;
+    farmer.dir = 1; farmer.stateTime = 0; farmer.lastSeenX = 120; farmer.patrolMin = -460; farmer.patrolMax = 420;
     knives.length = 0; flames.length = 0; pumpkins.length = 0; gravy.length = 0;
     state.score = 0; state.lives = LIVES; state.distanceM = 0; state.elapsed = 0;
     state.knifeTimer = 1.6; state.flameTimer = 3; state.pumpkinTimer = 4; state.pickupTimer = 1.2;
@@ -86,7 +86,7 @@ export function createWorld(random) {
   }
 
   function spawnKnife() {
-    const ahead = turkey.x + 60 + random() * 420;
+    const ahead = turkey.x + 240 + random() * 360;
     knives.push({ x: ahead, y: -90, width: 26, height: 84, speed: HAZARD.knifeFallSpeed + random() * 120, scored: false, stuck: 0 });
   }
   function spawnFlame() {
@@ -144,10 +144,10 @@ export function createWorld(random) {
     turkey.hidden = Boolean(slide && dir === 0 && turkey.onGround && bale && !harmless);
     if (turkey.hidden) turkey.vx = 0;
 
-    // distance + score from running
+    // distance + score from running (not on the title backdrop)
     const prevM = state.distanceM;
-    state.distanceM = Math.max(state.distanceM, turkey.x / 4);
-    state.score += Math.max(0, Math.floor(state.distanceM - prevM)) * 2;
+    state.distanceM = Math.max(state.distanceM, (turkey.x - 120) / 4);
+    if (!harmless) state.score += Math.max(0, Math.floor(state.distanceM - prevM)) * 2;
     if (state.distanceM >= 1200) {
       state.over = true; state.escaped = true;
       state.score += 500;
@@ -172,7 +172,7 @@ export function createWorld(random) {
     for (const k of knives) {
       if (k.stuck > 0) { k.stuck -= dt; continue; }
       k.y += k.speed * dt;
-      if (k.y > VIEW.groundY - 10) { k.y = VIEW.groundY - 10; k.stuck = 1.6; }
+      if (k.y > VIEW.groundY - 10) { k.y = VIEW.groundY - 10; k.stuck = 0.9; }
       if (!k.scored && !harmless && turkey.invulnerable <= 0) {
         const dx = Math.abs((k.x + k.width / 2) - (turkey.x + turkey.width / 2));
         const dy = Math.abs((k.y + k.height / 2) - (turkey.y + turkey.height / 2));
@@ -182,7 +182,7 @@ export function createWorld(random) {
         }
       }
       if (!harmless && overlaps(turkey, k) && turkey.invulnerable <= 0 && !turkey.hidden) {
-        events = hurt(events); k.stuck = 1.6; k.y = VIEW.groundY - 10;
+        events = hurt(events); k.stuck = 0.9; k.y = VIEW.groundY - 10;
       }
     }
     while (knives.length && (knives[0].stuck <= -2 || knives[0].x < turkey.x - 900)) knives.shift();
@@ -202,9 +202,9 @@ export function createWorld(random) {
     }
     while (pumpkins.length && pumpkins[0].x < turkey.x - 900) pumpkins.shift();
 
-    // --- pickups ---
+    // --- pickups (not on the title backdrop) ---
     for (const p of pickups) {
-      if (p.taken) continue;
+      if (p.taken || harmless) continue;
       if (overlaps(turkey, { x: p.x - 16, y: p.y - 16, width: 32, height: 32 })) {
         p.taken = true;
         if (p.kind === 'corn') state.score += PICKUP.cornScore;
@@ -247,9 +247,9 @@ export function createWorld(random) {
       if (f.x < f.patrolMin) { f.x = f.patrolMin; f.dir = 1; }
       if (f.x > f.patrolMax) { f.x = f.patrolMax; f.dir = -1; }
       // patrol drifts toward the turkey's trail so he eventually closes in
-      if (turkey.x > f.patrolMax + 500) { f.patrolMin += FARMER.patrolSpeed * dt; f.patrolMax += FARMER.patrolSpeed * dt; }
+      if (turkey.x > f.patrolMax) { f.patrolMin += 120 * dt; f.patrolMax += 120 * dt; }
     }
-    if (f.x < -200) f.x = -200;
+    if (f.x < -600) f.x = -600;
 
     // caught?
     if (!harmless && !state.over && Math.abs(dist) < FARMER.catchRange && turkey.onGround && !turkey.hidden && turkey.invulnerable <= 0) {

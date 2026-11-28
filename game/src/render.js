@@ -275,11 +275,11 @@ export function createRenderer(canvas) {
     const left = Math.max(0, Math.ceil(TOTAL_METERS - state.distanceM));
     text(`DISTANCE ${left}m to freedom`, 300, 34, 24, '#ffd60a', 'left', true);
     for (let i = 0; i < 3; i += 1) heart(640 + i * 34, 30, 13, i < state.lives);
-    text(`ZONE: ${state.zoneName}`, 780, 34, 22, '#fff', 'left', true);
+    text(`${state.zoneName}`, 750, 34, 20, '#fff', 'left', true);
     // farmer distance meter
     const gap = Math.max(0, Math.round((state.turkey.x - state.farmer.x) / 4));
-    text(`FARMER ${gap}m`, 980, 34, 22, state.farmer.state === 'CHASE' ? '#ff5a5a' : '#fff', 'left', true);
-    if (state.farmer.state === 'CHASE') text('! CHASE !', 1120, 34, 22, '#ff2e2e', 'left', true);
+    text(`FARMER ${gap}m`, 980, 34, 20, state.farmer.state === 'CHASE' ? '#ff5a5a' : '#fff', 'left', true);
+    if (state.farmer.state === 'CHASE') text('!', 1135, 34, 26, '#ff2e2e', 'left', true);
     const m = BUTTONS.mute;
     ctx.fillStyle = 'rgba(255,255,255,0.2)'; rr(m.x, m.y, m.w, m.h, 6); ctx.fill();
     text(muted ? 'MUTED' : 'SOUND', m.x + m.w / 2, m.y + 23, 16, '#fff', 'center', true);
@@ -317,6 +317,7 @@ export function createRenderer(canvas) {
       return;
     }
     if (screen === SCREEN_CAUGHT) {
+      state.messageTime = 0; // keep the big CAUGHT! title clean
       drawWorld(state);
       ctx.fillStyle = 'rgba(60,0,0,0.62)'; ctx.fillRect(0, 0, VIEW.width, VIEW.height);
       text('CAUGHT!', VIEW.width / 2, 150, 64, '#ff5a5a', 'center', true);
@@ -331,7 +332,7 @@ export function createRenderer(canvas) {
       ctx.fillStyle = '#7fae4e'; ctx.fillRect(0, 320, VIEW.width, 160);
       ctx.fillStyle = '#1b4d1c';
       for (let i = 0; i < 9; i += 1) { ctx.beginPath(); ctx.moveTo(60 + i * 140, 330); ctx.lineTo(110 + i * 140, 150); ctx.lineTo(160 + i * 140, 330); ctx.closePath(); ctx.fill(); }
-      drawTurkey({ ...state.turkey, x: 600, y: VIEW.groundY - 56, sliding: 0, invulnerable: 0, runPhase: 0, onGround: true, facing: 1 }, false);
+      drawTurkey({ ...state.turkey, x: 170, y: VIEW.groundY - 56, sliding: 0, invulnerable: 0, runPhase: 0, onGround: true, facing: 1 }, false);
       text('ESCAPED!', VIEW.width / 2, 110, 64, '#ffd60a', 'center', true);
       text('The turkey made it to the forest — no Thanksgiving dinner today!', VIEW.width / 2, 150, 22, '#fff', 'center');
       text(`SCORE ${state.score}    1200m in ${state.elapsed.toFixed(1)}s`, VIEW.width / 2, 200, 24, '#fff', 'center', true);

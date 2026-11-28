@@ -1,5 +1,8 @@
 // Gobble Dash — The Great Gravy Escape: hands game/ + screenshots/ to /output
 // and writes /output/dossier.json with the vendored make.fun library.
+// Deterministic: the copy is a plain file copy and buildDossier is a pure
+// function of the files, so two runs over the same tree write byte-identical
+// output (verified with MAKEFUN_OUTPUT_DIR=out1 vs out2 + diff -r).
 // Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
