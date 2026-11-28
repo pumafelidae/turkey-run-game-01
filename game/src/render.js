@@ -32,8 +32,30 @@ export function createRenderer(canvas) {
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
   function text(str, x, y, size, color, align, bold) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3;
     ctx.fillStyle = color; ctx.font = `${bold ? 'bold ' : ''}${size}px Trebuchet MS, Verdana, sans-serif`;
     ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(str, x, y);
+    ctx.restore();
+  }
+  // Text with a thick white outline + heavy dark drop shadow (big titles).
+  function textOutline(str, x, y, size, color, align, bold) {
+    ctx.save();
+    ctx.font = `${bold ? 'bold ' : ''}${size}px Trebuchet MS, Verdana, sans-serif`;
+    ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = '#fff';
+    ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 4; ctx.shadowOffsetY = 5;
+    ctx.strokeText(str, x, y);
+    ctx.fillStyle = color; ctx.fillText(str, x, y);
+    ctx.restore();
+  }
+  // Semi-transparent dark rounded backing pill for a line of text.
+  function pill(cx, y, w, h, alpha) {
+    ctx.save();
+    ctx.fillStyle = `rgba(15,10,5,${alpha == null ? 0.62 : alpha})`;
+    rr(cx - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+    ctx.restore();
   }
   function heart(x, y, s, filled) {
     ctx.fillStyle = filled ? '#e63946' : '#5b4a3a';
@@ -229,12 +251,30 @@ export function createRenderer(canvas) {
     for (const k of state.knives) {
       if (k.y < 0) {
         ctx.fillStyle = 'rgba(0,0,0,0.3)';
-        ctx.beginPath(); ctx.ellipse(k.x + k.width / 2, VIEW.groundY + 4, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(k.x + k.width / 2, VIEW.groundY + 4, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ffd60a'; ctx.beginPath(); ctx.moveTo(k.x + 4, VIEW.groundY - 4); ctx.lineTo(k.x + 22, VIEW.groundY - 4); ctx.lineTo(k.x + 13, VIEW.groundY + 6); ctx.closePath(); ctx.fill();
       }
-      ctx.fillStyle = '#d8dee9';
-      ctx.beginPath(); ctx.moveTo(k.x + 3, k.y); ctx.lineTo(k.x + k.width - 3, k.y); ctx.lineTo(k.x + k.width / 2, k.y + k.height - 18); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#5b3a1e'; ctx.fillRect(k.x + 6, k.y + k.height - 20, k.width - 12, 18);
+      // Carving knife: big bright-silver blade, dark handle, white glint — must read as a knife at a glance.
+      const kw = k.width, kh = k.height, kx = k.x, ky = k.y;
+      const bladeH = kh - 26;
+      // dark outline around the whole knife so it pops off any background
+      ctx.fillStyle = '#1a1a1a';
+      ctx.beginPath(); ctx.moveTo(kx + 2, ky - 3); ctx.lineTo(kx + kw - 2, ky - 3); ctx.lineTo(kx + kw / 2 + 3, ky + bladeH + 3); ctx.closePath(); ctx.fill();
+      ctx.fillRect(kx + 4, ky + bladeH - 3, kw - 8, 32);
+      // blade: bright metallic silver, sharp point
+      ctx.fillStyle = '#E8E8E8';
+      ctx.beginPath(); ctx.moveTo(kx + 5, ky); ctx.lineTo(kx + kw - 5, ky); ctx.lineTo(kx + kw / 2, ky + bladeH); ctx.closePath(); ctx.fill();
+      // white highlight stripe down the blade
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(kx + kw / 2 - 6, ky + 4); ctx.lineTo(kx + kw / 2 - 1, ky + 4); ctx.lineTo(kx + kw / 2 - 2, ky + bladeH - 8); ctx.closePath(); ctx.fill();
+      // dark contrasting handle with rivets
+      ctx.fillStyle = '#3a2317'; ctx.fillRect(kx + 7, ky + bladeH, kw - 14, 26);
+      ctx.fillStyle = '#c9a227';
+      ctx.beginPath(); ctx.arc(kx + kw / 2, ky + bladeH + 8, 2.5, 0, Math.PI * 2); ctx.arc(kx + kw / 2, ky + bladeH + 18, 2.5, 0, Math.PI * 2); ctx.fill();
+      // glint star on the blade
+      const gx = kx + kw * 0.72, gy = ky + bladeH * 0.3, gl = 9;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(gx, gy - gl); ctx.lineTo(gx + 2.5, gy - 2.5); ctx.lineTo(gx + gl, gy); ctx.lineTo(gx + 2.5, gy + 2.5); ctx.lineTo(gx, gy + gl); ctx.lineTo(gx - 2.5, gy + 2.5); ctx.lineTo(gx - gl, gy); ctx.lineTo(gx - 2.5, gy - 2.5); ctx.closePath(); ctx.fill();
     }
     // oven flames
     for (const f of state.flames) {
@@ -259,7 +299,8 @@ export function createRenderer(canvas) {
     ctx.restore();
     // floating message
     if (state.messageTime > 0 && state.message) {
-      text(state.message, VIEW.width / 2, 110, 30, '#ffd60a', 'center', true);
+      if (state.message === 'OUCH!') textOutline(state.message, VIEW.width / 2, 110, 34, '#ff1e1e', 'center', true);
+      else text(state.message, VIEW.width / 2, 110, 30, '#ffd60a', 'center', true);
     }
     // forest gate at the end (world-space, drawn when near)
     if (state.distanceM > 1120) {
@@ -298,13 +339,16 @@ export function createRenderer(canvas) {
     ctx.clearRect(0, 0, VIEW.width, VIEW.height);
     if (screen === SCREEN_TITLE) {
       drawWorld(state);
-      ctx.fillStyle = 'rgba(20,10,4,0.55)'; ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-      text('GOBBLE DASH', VIEW.width / 2, 120, 72, '#ffd60a', 'center', true);
+      const g = ctx.createLinearGradient(0, 0, 0, VIEW.height);
+      g.addColorStop(0, 'rgba(180,83,9,0.62)'); g.addColorStop(0.6, 'rgba(124,45,18,0.66)'); g.addColorStop(1, 'rgba(69,26,3,0.72)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+      textOutline('GOBBLE DASH', VIEW.width / 2, 120, 72, '#ffd60a', 'center', true);
       text('— The Great Gravy Escape —', VIEW.width / 2, 160, 28, '#fff', 'center');
       text('A turkey, a farmer, one Thanksgiving to survive. Run 1200m to the forest!', VIEW.width / 2, 200, 20, '#ffe8a3', 'center');
-      text('← → / A D move    ↑ / W / Space jump    ↓ slide & hide in hay', VIEW.width / 2, 240, 20, '#fff', 'center');
-      text('Slide leaves gravy — the farmer slips on it!   P pause   M mute', VIEW.width / 2, 270, 20, '#fff', 'center');
-      if (best > 0) text(`BEST DISTANCE: ${best}m`, VIEW.width / 2, 305, 22, '#ffd60a', 'center', true);
+      pill(VIEW.width / 2, 252, 760, 62, 0.62);
+      text('← → / A D move    ↑ / W / Space jump    ↓ slide & hide in hay', VIEW.width / 2, 244, 20, '#fff', 'center');
+      text('Slide leaves gravy — the farmer slips on it!   P pause   M mute', VIEW.width / 2, 272, 20, '#fff', 'center');
+      if (best > 0) { pill(VIEW.width / 2, 302, 340, 36, 0.7); text(`BEST DISTANCE: ${best}m`, VIEW.width / 2, 310, 22, '#ffd60a', 'center', true); }
       drawButton(BUTTONS.start, '▶  START');
       return;
     }
@@ -319,23 +363,39 @@ export function createRenderer(canvas) {
     if (screen === SCREEN_CAUGHT) {
       state.messageTime = 0; // keep the big CAUGHT! title clean
       drawWorld(state);
-      ctx.fillStyle = 'rgba(60,0,0,0.62)'; ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-      text('CAUGHT!', VIEW.width / 2, 150, 64, '#ff5a5a', 'center', true);
+      const g = ctx.createLinearGradient(0, 0, 0, VIEW.height);
+      g.addColorStop(0, 'rgba(146,64,14,0.66)'); g.addColorStop(1, 'rgba(69,26,3,0.78)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+      textOutline('CAUGHT!', VIEW.width / 2, 150, 64, '#ff5a5a', 'center', true);
       text('The farmer got his Thanksgiving dinner…', VIEW.width / 2, 195, 22, '#fff', 'center');
-      text(`SCORE ${state.score}    DISTANCE ${Math.floor(state.distanceM)}m / 1200m`, VIEW.width / 2, 240, 24, '#ffd60a', 'center', true);
-      text(`BEST DISTANCE: ${Math.max(best, Math.floor(state.distanceM))}m`, VIEW.width / 2, 275, 20, '#fff', 'center');
+      pill(VIEW.width / 2, 238, 560, 44, 0.68);
+      text(`SCORE ${state.score}    DISTANCE ${Math.floor(state.distanceM)}m / 1200m`, VIEW.width / 2, 246, 24, '#ffd60a', 'center', true);
+      pill(VIEW.width / 2, 282, 320, 36, 0.68);
+      text(`BEST DISTANCE: ${Math.max(best, Math.floor(state.distanceM))}m`, VIEW.width / 2, 290, 20, '#fff', 'center');
       drawButton(BUTTONS.again, '↻  PLAY AGAIN');
       return;
     }
     if (screen === SCREEN_ESCAPED) {
       ctx.fillStyle = '#2d6a2e'; ctx.fillRect(0, 0, VIEW.width, VIEW.height);
       ctx.fillStyle = '#7fae4e'; ctx.fillRect(0, 320, VIEW.width, 160);
-      ctx.fillStyle = '#1b4d1c';
-      for (let i = 0; i < 9; i += 1) { ctx.beginPath(); ctx.moveTo(60 + i * 140, 330); ctx.lineTo(110 + i * 140, 150); ctx.lineTo(160 + i * 140, 330); ctx.closePath(); ctx.fill(); }
+      // two-tone pine trees (dark green + sage) with brown trunks
+      for (let i = 0; i < 9; i += 1) {
+        const tx = 60 + i * 140;
+        ctx.fillStyle = '#5a3a1e'; ctx.fillRect(tx + 44, 310, 12, 30);
+        ctx.fillStyle = '#1b4d1c';
+        ctx.beginPath(); ctx.moveTo(tx, 330); ctx.lineTo(tx + 50, 150); ctx.lineTo(tx + 100, 330); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#7fae6b';
+        ctx.beginPath(); ctx.moveTo(tx + 14, 330); ctx.lineTo(tx + 50, 190); ctx.lineTo(tx + 86, 330); ctx.closePath(); ctx.fill();
+      }
+      // turkey 25% bigger, facing right toward the centre
+      ctx.save();
+      ctx.translate(196, VIEW.groundY); ctx.scale(1.25, 1.25); ctx.translate(-196, -VIEW.groundY);
       drawTurkey({ ...state.turkey, x: 170, y: VIEW.groundY - 56, sliding: 0, invulnerable: 0, runPhase: 0, onGround: true, facing: 1 }, false);
-      text('ESCAPED!', VIEW.width / 2, 110, 64, '#ffd60a', 'center', true);
+      ctx.restore();
+      textOutline('ESCAPED!', VIEW.width / 2, 110, 64, '#ffd60a', 'center', true);
       text('The turkey made it to the forest — no Thanksgiving dinner today!', VIEW.width / 2, 150, 22, '#fff', 'center');
-      text(`SCORE ${state.score}    1200m in ${state.elapsed.toFixed(1)}s`, VIEW.width / 2, 200, 24, '#fff', 'center', true);
+      ctx.fillStyle = 'rgba(27,77,28,0.85)'; rr(VIEW.width / 2 - 260, 172, 520, 44, 22); ctx.fill();
+      text(`SCORE ${state.score}    1200m in ${state.elapsed.toFixed(1)}s`, VIEW.width / 2, 202, 24, '#fff', 'center', true);
       drawButton(BUTTONS.again, '↻  PLAY AGAIN');
       return;
     }

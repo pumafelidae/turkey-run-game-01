@@ -87,7 +87,7 @@ export function createWorld(random) {
 
   function spawnKnife() {
     const ahead = turkey.x + 240 + random() * 360;
-    knives.push({ x: ahead, y: -90, width: 26, height: 84, speed: HAZARD.knifeFallSpeed + random() * 120, scored: false, stuck: 0 });
+    knives.push({ x: ahead, y: -90, width: 34, height: 110, speed: HAZARD.knifeFallSpeed + random() * 120, scored: false, stuck: 0 });
   }
   function spawnFlame() {
     const ahead = turkey.x + 260 + random() * 380;
